@@ -1,4 +1,10 @@
-ver 0.25 (not yet released)
+ver 0.25.1 (not yet released)
+* protocol
+  - fix range checks of integer arguments
+  - reject out-of-range floating point arguments
+  - reject "inf" and "nan" in floating point arguments
+
+ver 0.25 (2026/11/25)
 * protocol
   - implement "window" parameter for command "list"
   - new command "stringnormalization"
@@ -14,13 +20,17 @@ ver 0.25 (not yet released)
   - dsf: support DSD1024
   - faad: implement seeking
   - faad: output 32 bit floating point samples instead of 16 bit integer
+  - faad: fix HE-AACv2 streams with libfaad 2.11.4
   - ffmpeg: interrupt blocking libavformat I/O on STOP
   - fluidsynth: add option "settings" for arbitrary FluidSynth settings
+  - opus: apply the header output gain even if ReplayGain is disabled
+  - opus: use "replaygain_missing_preamp" for files without R128 tags
   - psgplay: new plugin
   - vgmstream: new plugin
 * output
   - alsa: use hardware pause if available
   - pipewire: add option "reconnect_stream"
+  - pipewire: add option "close_on_pause"
   - pipewire don't discard buffered audio on pause
   - pulse: don't discard buffered audio on pause
   - sles: support 24 and 32 bit integer samples
@@ -32,6 +42,7 @@ ver 0.25 (not yet released)
   - alsa: default "mixer_device" to the sound card of "device"
   - alsa, pipewire, pulse, software: fix replay gain attenuation with
     replay_gain_handler "mixer"
+  - software: fix crash bug
 * tags
   - new tag "DiscSubtitle"
   - new tag "ReleaseType"
