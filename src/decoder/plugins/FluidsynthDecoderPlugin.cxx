@@ -54,12 +54,7 @@ using UniqueFluidSettings = std::unique_ptr<fluid_settings_t,
 static constexpr bool
 IsFluidSettingsOk(int result) noexcept
 {
-#if FLUIDSYNTH_VERSION_MAJOR >= 2
 	return result == FLUID_OK;
-#else
-	/* FluidSynth 1.x returns 1 on success */
-	return result != 0;
-#endif
 }
 
 /**
@@ -209,15 +204,41 @@ fluidsynth_level_to_mpd(enum fluid_log_level level)
  */
 static void
 fluidsynth_mpd_log_function(int level,
-#if FLUIDSYNTH_VERSION_MAJOR >= 2
-			    const
-#endif
-			    char *message,
+			    const char *message,
 			    void *)
 {
 	Log(fluidsynth_level_to_mpd(fluid_log_level(level)),
 	    fluidsynth_domain,
 	    message);
+}
+
+/**
+ * Disable all FluidSynth audio drivers.
+ *
+ * MPD only uses FluidSynth's synthesizer to render MIDI to PCM.
+ * The samples are played by MPD's own audio outputs, never by a
+ * FluidSynth audio driver (those are two separate, independent
+ * parts).  But new_fluid_settings() initializes all compiled-in
+ * drivers regardless, and e.g. PortAudio then opens every ALSA
+ * PCM device, which can make the sound card busy for other
+ * applications such as PipeWire.  FluidSynth's drivers are
+ * never needed here, because the samples are passed to MPD's
+ * own audio output plugins, so we skip them.
+ *
+ * Registering an empty list prevents all FluidSynth audio
+ * drivers from being enabled, making FluidSynth believe
+ * that no audio drivers exist, so none of them is
+ * initialized.  This only affects FluidSynth's own audio
+ * output and the synthesizer is unaffected.
+ *
+ * This must be called while no FluidSynth object exists, i.e.
+ * before the first new_fluid_settings().
+ */
+static void
+DisableFluidsynthAudioDrivers() noexcept
+{
+	const char *no_audio_drivers[] = { nullptr };
+	fluid_audio_driver_register(no_audio_drivers);
 }
 
 static bool
@@ -252,6 +273,8 @@ fluidsynth_init(const ConfigBlock &block)
 		}
 	}
 
+	DisableFluidsynthAudioDrivers();
+
 	/* create a #fluid_settings_t object now to check the
 	   settings early, and to determine the effective sample rate
 	   (which may have been overridden by "settings") */
@@ -260,11 +283,7 @@ fluidsynth_init(const ConfigBlock &block)
 	char setting_sample_rate[] = "synth.sample-rate";
 	double effective_sample_rate;
 	if (fluid_settings_getnum(settings.get(), setting_sample_rate,
-				  &effective_sample_rate)
-#if FLUIDSYNTH_VERSION_MAJOR >= 2
-	    == FLUID_OK
-#endif
-	    ) {
+				  &effective_sample_rate) == FLUID_OK) {
 		sample_rate = effective_sample_rate;
 		CheckSampleRate(sample_rate);
 	}

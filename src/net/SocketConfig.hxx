@@ -63,11 +63,11 @@ struct SocketConfig {
 	 * Enable Multi-Path TCP?
 	 */
 	bool mptcp = false;
+
+	bool free_bind = false;
 #endif
 
 	bool reuse_port = false;
-
-	bool free_bind = false;
 #endif
 
 #if defined(HAVE_UN) && defined(__linux__)
@@ -107,6 +107,8 @@ struct SocketConfig {
 	 * Create a listening socket.
 	 *
 	 * Throws exception on error.
+	 *
+	 * @param type the socket type, e.g. SOCK_STREAM
 	 */
 	UniqueSocketDescriptor Create(int type) const;
 };

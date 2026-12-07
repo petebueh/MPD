@@ -324,6 +324,9 @@ inc = include_directories(
 
 subdir('src/lib/fmt')
 
+libsodium = dependency('libsodium', version: '>= 1.0.16', required: get_option('sodium'))
+conf.set('HAVE_LIBSODIUM', libsodium.found())
+
 log = static_library(
   'log',
   'src/Log.cxx',
@@ -357,6 +360,7 @@ sources = [
   'src/command/OtherCommands.cxx',
   'src/command/CommandListBuilder.cxx',
   'src/config/PartitionConfig.cxx',
+  'src/config/PermissionConfig.cxx',
   'src/config/PlayerConfig.cxx',
   'src/config/ReplayGainConfig.cxx',
   'src/Idle.cxx',
@@ -393,7 +397,7 @@ sources = [
   'src/MusicChunkPtr.cxx',
   'src/Mapper.cxx',
   'src/Partition.cxx',
-  'src/Permission.cxx',
+  'src/Permissions.cxx',
   'src/player/CrossFade.cxx',
   'src/player/Thread.cxx',
   'src/player/Control.cxx',
@@ -654,6 +658,7 @@ mpd = build_target(
     fmt_dep,
     protocol_dep,
     uri_dep,
+    libsodium,
   ],
   link_args: link_args,
   build_by_default: not get_option('fuzzer'),

@@ -9,7 +9,6 @@
 #include "PlaylistFile.hxx"
 #include "MusicChunk.hxx"
 #include "StateFile.hxx"
-#include "Permission.hxx"
 #include "Listen.hxx"
 #include "client/Config.hxx"
 #include "client/List.hxx"
@@ -319,7 +318,7 @@ MainConfigured(const CommandLineOptions &options,
 
 	log_init(raw_config, options.verbose, options.log_stderr);
 
-	Instance instance;
+	Instance instance{raw_config};
 	global_instance = &instance;
 
 #ifdef ANDROID
@@ -356,7 +355,6 @@ MainConfigured(const CommandLineOptions &options,
 
 	glue_mapper_init(instance, raw_config);
 
-	initPermissions(raw_config);
 	spl_global_init(raw_config);
 #ifdef ENABLE_ARCHIVE
 	const ScopeArchivePluginsInit archive_plugins_init{raw_config};

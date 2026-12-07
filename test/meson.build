@@ -11,10 +11,12 @@ subdir('time')
 subdir('config')
 subdir('protocol')
 subdir('tag')
+subdir('decoder')
 subdir('playlist')
 subdir('upnp')
 subdir('alsa')
 subdir('sqlite')
+subdir('filter')
 
 executable(
   'read_conf',
