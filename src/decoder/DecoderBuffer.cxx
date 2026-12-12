@@ -15,9 +15,16 @@ bool
 DecoderBuffer::Fill() noexcept
 {
 	auto w = buffer.Write();
-	if (w.empty())
-		/* buffer is full */
-		return false;
+	if (w.empty()) {
+		if (position == 0)
+			/* buffer is full */
+			return false;
+
+		/* make room by discarding consumed data */
+		buffer.Consume(position);
+		position = 0;
+		w = buffer.Write();
+	}
 
 	size_t nbytes = decoder_read(client, is, w);
 	if (nbytes == 0)
@@ -45,14 +52,29 @@ DecoderBuffer::Need(size_t min_size) noexcept
 bool
 DecoderBuffer::Skip(size_t nbytes) noexcept
 {
-	const auto r = buffer.Read();
+	const auto r = Read();
 	if (r.size() >= nbytes) {
-		buffer.Consume(nbytes);
+		Consume(nbytes);
 		return true;
 	}
 
-	buffer.Clear();
+	Clear();
 	nbytes -= r.size();
 
 	return decoder_skip(client, is, nbytes);
+}
+
+bool
+DecoderBuffer::Seek(offset_type offset) noexcept
+{
+	const offset_type end = is.GetOffset();
+	if (const offset_type start = end - buffer.GetAvailable();
+	    offset >= start && offset <= end) {
+		/* the new offset is inside the buffer */
+		position = offset - start;
+		return true;
+	}
+
+	Clear();
+	return decoder_seek(client, is, offset);
 }

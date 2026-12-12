@@ -2,6 +2,7 @@
 // Copyright The Music Player Daemon Project
 
 #include "DetectFilterFormat.hxx"
+#include "ChannelLayout.hxx"
 #include "Frame.hxx"
 #include "SampleFormat.hxx"
 #include "pcm/Silence.hxx"
@@ -31,11 +32,9 @@ DetectFilterOutputFormat(const AudioFormat &in_audio_format,
 	Frame frame;
 	frame->format = ToFfmpegSampleFormat(in_audio_format.format);
 	frame->sample_rate = in_audio_format.sample_rate;
-#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 25, 100)
-	av_channel_layout_default(&frame->ch_layout, in_audio_format.channels);
-#else
-	frame->channels = in_audio_format.channels;
-#endif
+	/* must be the same layout as in MakeAudioBufferSource() */
+	av_channel_layout_from_mask(&frame->ch_layout,
+				    ToFfmpegChannelLayout(in_audio_format.channels));
 	frame->nb_samples = 1;
 
 	frame.GetBuffer();
@@ -62,11 +61,7 @@ DetectFilterOutputFormat(const AudioFormat &in_audio_format,
 	if (sample_format == SampleFormat::UNDEFINED)
 		throw std::runtime_error("Unsupported FFmpeg sample format");
 
-#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 25, 100)
 	const unsigned out_channels = frame->ch_layout.nb_channels;
-#else
-	const unsigned out_channels = frame->channels;
-#endif
 
 	return CheckAudioFormat(frame->sample_rate, sample_format,
 				out_channels);

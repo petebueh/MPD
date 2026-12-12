@@ -190,24 +190,20 @@ get_song_length(SidTune &tune) noexcept
 	if (sidplay_global->songlength_database == nullptr)
 		return SignedSongTime::Negative();
 
-#if LIBSIDPLAYFP_VERSION_MAJ >= 2
 	const auto lengthms =
 		sidplay_global->songlength_database->lengthMs(tune);
 	/* check for new song length format since HVSC#68 or later */
 	if (lengthms < 0)
 	{
-#endif
 		/* old song lenghth format */
 		const auto length =
 			sidplay_global->songlength_database->length(tune);
 		if (length >= 0)
 			return SignedSongTime::FromS(length);
 		return SignedSongTime::Negative();
-
-#if LIBSIDPLAYFP_VERSION_MAJ >= 2
 	}
+
 	return SignedSongTime::FromMS(lengthms);
-#endif
 }
 
 static void
@@ -328,11 +324,7 @@ sidplay_file_decode(DecoderClient &client, Path path_fs)
 
 	using sidplayfp_time_t = uint_least32_t;
 
-#if LIBSIDPLAYFP_VERSION_MAJ >= 2
 	constexpr unsigned timebase = 1000;
-#else
-	constexpr unsigned timebase = 1;
-#endif
 	const sidplayfp_time_t end_time = duration.IsNegative()
 		? std::numeric_limits<sidplayfp_time_t>::max()
 		: duration.ToScale<uint_least64_t>(timebase);
@@ -365,11 +357,7 @@ sidplay_file_decode(DecoderClient &client, Path path_fs)
 		const size_t n_samples = result;
 #endif
 
-#if LIBSIDPLAYFP_VERSION_MAJ >= 2
 		time = player.timeMs();
-#else
-		time = player.time();
-#endif
 
 		if (time < min_time) {
 			/* still seeking; discard the samples, but
@@ -575,8 +563,12 @@ static constexpr const char *sidplay_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin sidplay_decoder_plugin =
-	DecoderPlugin("sidplay", sidplay_file_decode, sidplay_scan_file)
-	.WithInit(sidplay_init, sidplay_finish)
-	.WithContainer(sidplay_container_scan)
-	.WithSuffixes(sidplay_suffixes);
+constexpr DecoderPlugin sidplay_decoder_plugin{
+	.name = "sidplay",
+	.init = sidplay_init,
+	.finish = sidplay_finish,
+	.file_decode = sidplay_file_decode,
+	.scan_file = sidplay_scan_file,
+	.container_scan = sidplay_container_scan,
+	.suffixes = sidplay_suffixes,
+};

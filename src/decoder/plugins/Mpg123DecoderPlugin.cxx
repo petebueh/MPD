@@ -87,14 +87,7 @@ struct mpd_mpg123_iohandle {
 	InputStream &is;
 };
 
-static
-#if MPG123_API_VERSION >= 47
-/* this typedef was added to libmpg123 somewhere between 1.26.4 (45)
-   and 1.31.2 (47) */
-mpg123_ssize_t
-#else
-ssize_t
-#endif
+static mpg123_ssize_t
 mpd_mpg123_read(void *_iohandle, void *data, size_t size) noexcept
 {
 	auto &iohandle = *reinterpret_cast<mpd_mpg123_iohandle *>(_iohandle);
@@ -593,9 +586,13 @@ static constexpr const char *mpg123_suffixes[] = {
 	nullptr
 };
 
-constexpr DecoderPlugin mpg123_decoder_plugin =
-	DecoderPlugin("mpg123",
-		      mpd_mpg123_stream_decode, mpd_mpg123_scan_stream,
-		      mpd_mpg123_file_decode, mpd_mpg123_scan_file)
-	.WithInit(mpd_mpg123_init, mpd_mpg123_finish)
-	.WithSuffixes(mpg123_suffixes);
+constexpr DecoderPlugin mpg123_decoder_plugin{
+	.name = "mpg123",
+	.init = mpd_mpg123_init,
+	.finish = mpd_mpg123_finish,
+	.stream_decode = mpd_mpg123_stream_decode,
+	.file_decode = mpd_mpg123_file_decode,
+	.scan_file = mpd_mpg123_scan_file,
+	.scan_stream = mpd_mpg123_scan_stream,
+	.suffixes = mpg123_suffixes,
+};
